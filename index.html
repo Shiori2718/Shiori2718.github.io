@@ -200,30 +200,39 @@ function render() {
     list.appendChild(r);
   });
   list.scrollTop = list.scrollHeight;
-  $('buf').textContent = yen(Number(buf || 0));
-  $('hint').textContent = buf === '' && vals.length ? '「⌫」で直前のレシートを取り消し' : '入力中のレシート金額';
+  renderBuf();
   $('rate').value = st.rate;
   $('useFract').checked = st.useFract;
 }
+function renderBuf() {
+  $('buf').textContent = yen(Number(buf || 0));
+  $('hint').textContent = buf === '' && st.list.length ? '「⌫」で直前のレシートを取り消し' : '入力中のレシート金額';
+}
 
 function press(k) {
+  let full = false;
   if (/^\d+$/.test(k)) {
     if ((buf + k).length > 7) return;
     buf = (buf + k).replace(/^0+/, '');
   } else if (k === 'bs') {
     if (buf) buf = buf.slice(0, -1);
-    else if (st.list.length) { st.list.pop(); save(); }
+    else if (st.list.length) { st.list.pop(); save(); full = true; }
   } else if (k === 'clr') {
     buf = '';
   } else if (k === 'add') {
     const v = Number(buf);
-    if (v > 0) { st.list.push(v); buf = ''; save(); }
+    if (v > 0) { st.list.push(v); buf = ''; save(); full = true; }
   }
-  render();
+  if (full) render(); else renderBuf();
 }
-$('keys').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (b) press(b.dataset.k);
+// 指が触れた瞬間に反応（指を離すのを待たない）
+$('keys').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault();
+  if (navigator.vibrate) navigator.vibrate(8);
+  press(b.dataset.k);
 });
+document.addEventListener('touchstart', () => {}, { passive: true }); // iOSで:active表示を即時に
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (/^\d$/.test(e.key)) press(e.key);
